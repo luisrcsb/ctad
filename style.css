@@ -306,6 +306,23 @@
         .ranking-mes-chip.ativo { background: rgba(255, 183, 3, 0.16); border-color: var(--accent-gold); color: var(--accent-gold); }
         .ranking-mes-chip.atual { border-color: var(--accent-blue); color: var(--accent-blue); }
         .piloto-ranking-pts { font-size: 0.82rem; font-weight: 800; color: var(--accent-gold); }
+
+        /* Narração do Laudo Técnico: Domínio da Sessão + Fastest Lap */
+        .dominio-narrativa { display: flex; flex-direction: column; gap: 5px; line-height: 1.5; }
+        .dominio-linha { font-size: 0.8rem; }
+        .dominio-volta { font-weight: 800; color: var(--accent-blue); }
+        .dominio-estavel { color: var(--text-muted); font-style: italic; }
+        .dominio-ordem { color: var(--text-main); }
+        .dominio-final { color: var(--accent-gold); border-top: 1px dashed var(--border-card); padding-top: 5px; margin-top: 2px; }
+        .fastlap-lista { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+        .fastlap-linha { display: flex; align-items: baseline; gap: 6px; font-size: 0.78rem; color: var(--text-main); }
+        .fastlap-linha.fastlap-melhor { color: var(--accent-gold); font-weight: 700; }
+        .fastlap-pos { width: 24px; flex-shrink: 0; font-weight: 800; color: var(--text-muted); }
+        .fastlap-melhor .fastlap-pos { color: var(--accent-gold); }
+        .fastlap-tempo { font-weight: 800; color: var(--accent-green); font-variant-numeric: tabular-nums; }
+        .fastlap-volta { font-size: 0.72rem; color: var(--text-muted); }
+        .consistencia-grupo { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+        .consistencia-titulo { font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
         .text-green { color: var(--accent-green); font-weight: 700; }
         
         .analysis-subrow-box { background: rgba(28, 38, 59, 0.6); border-left: 4px solid var(--accent-blue); border-radius: 6px; padding: 12px 14px; font-size: 0.82rem; color: var(--text-main); line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }

@@ -4902,25 +4902,193 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             return lapLogs;
         }
 
+        // Narração do DOMÍNIO DA SESSÃO: reconstrói a ordem volta a volta pelo
+        // tempo acumulado (mesmo critério do gráfico "Posição Volta a Volta"),
+        // informa a 1ª volta, os trechos sem alteração, cada mudança com a ordem
+        // fechada naquela volta e, por fim, as voltas completadas por piloto.
+        function gerarNarrativaDominioSessao(ordenados) {
+            if (!ordenados || ordenados.length === 0) return '';
+            const valorTempoLap = (l) => (l && typeof l === 'object') ? Number(l.tempo) : Number(l);
+            let maxVoltas = 0;
+            ordenados.forEach(p => { if (p.laps && p.laps.length > maxVoltas) maxVoltas = p.laps.length; });
+            if (maxVoltas === 0) return '';
+
+            let ordemPorVolta = [];
+            for (let v = 0; v < maxVoltas; v++) {
+                let correndo = [];
+                ordenados.forEach(p => {
+                    let soma = 0, valido = true;
+                    for (let j = 0; j <= v; j++) {
+                        let t = valorTempoLap((p.laps || [])[j]);
+                        if (!Number.isFinite(t) || t <= 0) { valido = false; break; }
+                        soma += t;
+                    }
+                    if (valido) correndo.push({ piloto: p.piloto, tempoTotal: soma });
+                });
+                correndo.sort((a, b) => a.tempoTotal - b.tempoTotal);
+                ordemPorVolta.push(correndo.map(c => c.piloto));
+            }
+
+            const ordinal = (n) => n + 'º';
+            const formatarOrdem = (ordem) => ordem.map((nome, i) =>
+                `<strong>${ordinal(i + 1)}</strong> ${linkPilotoHtml(nome)}`).join(', ');
+            const mesmaOrdem = (a, b) => a.length === b.length && a.every((n, i) => n === b[i]);
+
+            let linhas = [];
+            linhas.push(`<div class="dominio-linha"><span class="dominio-volta">1ª volta:</span> ${formatarOrdem(ordemPorVolta[0])}</div>`);
+
+            let ultimaOrdemVolta = 1;
+            for (let v = 2; v <= maxVoltas; v++) {
+                let antes = ordemPorVolta[v - 2], depois = ordemPorVolta[v - 1];
+                if (mesmaOrdem(antes, depois)) continue;
+                if (v - 1 > ultimaOrdemVolta) {
+                    linhas.push(`<div class="dominio-linha dominio-estavel">Manteve-se assim até a ${v - 1}ª volta.</div>`);
+                }
+                let descricoes = [];
+                for (let i = 0; i < Math.min(antes.length, depois.length); i++) {
+                    let antigo = antes[i], novo = depois[i];
+                    if (antigo === novo) continue;
+                    let posAntigoDepois = depois.indexOf(antigo);
+                    // Se quem ocupava a posição subiu, a troca é narrada na posição que conquistou.
+                    if (posAntigoDepois !== -1 && posAntigoDepois < i + 1) continue;
+                    if (posAntigoDepois === -1) {
+                        descricoes.push(`${linkPilotoHtml(novo)} assumiu o ${ordinal(i + 1)} lugar`);
+                    } else {
+                        descricoes.push(`${linkPilotoHtml(antigo)} perdeu o ${ordinal(i + 1)} lugar para ${linkPilotoHtml(novo)}`);
+                    }
+                }
+                for (let i = antes.length; i < depois.length; i++) {
+                    descricoes.push(`${linkPilotoHtml(depois[i])} assumiu o ${ordinal(i + 1)} lugar`);
+                }
+                if (descricoes.length > 0) {
+                    linhas.push(`<div class="dominio-linha"><span class="dominio-volta">${v}ª volta:</span> ${descricoes.join(' • ')}.</div>`);
+                }
+                linhas.push(`<div class="dominio-linha dominio-ordem">Fechando a ${v}ª volta: ${formatarOrdem(depois)}.</div>`);
+                ultimaOrdemVolta = v;
+            }
+
+            if (ultimaOrdemVolta < maxVoltas) {
+                linhas.push(`<div class="dominio-linha dominio-estavel">Manteve-se assim até o final da corrida.</div>`);
+            }
+
+            let totalTexto = ordenados.map((p, i) => {
+                let n = p.laps ? p.laps.length : 0;
+                let fim = i === ordenados.length - 1 ? '.' : (i === ordenados.length - 2 ? ' e ' : ', ');
+                return `${linkPilotoHtml(p.piloto)} completou ${n} ${n === 1 ? 'volta' : 'voltas'}${fim}`;
+            }).join('');
+            linhas.push(`<div class="dominio-linha dominio-final"><strong>Finalizando a corrida:</strong> ${totalTexto}</div>`);
+
+            return linhas.join('');
+        }
+
+        // Melhor volta de cada piloto (tempo + nº da volta), em ordem crescente.
+        function gerarNarrativaFastLapHtml(ordenados) {
+            if (!ordenados || ordenados.length === 0) return '<div style="color:var(--text-muted);">Sem voltas válidas registradas.</div>';
+            const obterTempo = (lap) => {
+                if (lap === undefined || lap === null) return null;
+                const n = Number(typeof lap === 'object' ? lap.tempo : lap);
+                return Number.isFinite(n) && n > 0 ? n : null;
+            };
+            const formatarTempo = (t) => `${t.toFixed(3).replace('.', ',')}s`;
+            let melhores = [];
+            ordenados.forEach(p => {
+                let melhor = null, volta = null;
+                (p.laps || []).forEach((lap, idx) => {
+                    let t = obterTempo(lap);
+                    if (t !== null && (melhor === null || t < melhor)) { melhor = t; volta = idx + 1; }
+                });
+                if (melhor !== null) melhores.push({ piloto: p.piloto, tempo: melhor, volta });
+            });
+            if (melhores.length === 0) return '<div style="color:var(--text-muted);">Sem voltas válidas registradas.</div>';
+            melhores.sort((a, b) => a.tempo - b.tempo);
+            const campeao = melhores[0];
+            let linhas = melhores.map((m, i) =>
+                `<div class="fastlap-linha${i === 0 ? ' fastlap-melhor' : ''}"><span class="fastlap-pos">${i + 1}º</span> ${linkPilotoHtml(m.piloto)} <span class="fastlap-tempo">${formatarTempo(m.tempo)}</span> <span class="fastlap-volta">(volta ${m.volta})</span></div>`
+            ).join('');
+            return `
+                <div>A melhor volta pertence a ${linkPilotoHtml(campeao.piloto)}, com tempo cravado de <span class="text-green">${formatarTempo(campeao.tempo)}</span> na volta ${campeao.volta}.</div>
+                <div class="fastlap-lista">${linhas}</div>
+            `;
+        }
+
+        // Índice de consistência: média global dos pilotos, média de cada
+        // piloto na ordem de chegada e média das 3 melhores voltas consecutivas.
+        function gerarNarrativaConsistenciaHtml(ordenados) {
+            if (!ordenados || ordenados.length === 0) return '<div style="color:var(--text-muted);">Sem voltas válidas registradas.</div>';
+            const obterTempo = (lap) => {
+                if (lap === undefined || lap === null) return null;
+                const n = Number(typeof lap === 'object' ? lap.tempo : lap);
+                return Number.isFinite(n) && n > 0 ? n : null;
+            };
+            const formatarTempo = (t) => (t === null ? '--' : `${t.toFixed(3).replace('.', ',')}s`);
+
+            let dados = ordenados.map((p, idx) => {
+                let tempos = (p.laps || []).map(obterTempo);
+                let validos = tempos.filter(t => t !== null);
+                let media = validos.length ? validos.reduce((a, b) => a + b, 0) / validos.length : null;
+                let melhor3 = null, inicio3 = null;
+                for (let i = 0; i + 2 < tempos.length; i++) {
+                    let a = tempos[i], b = tempos[i + 1], c = tempos[i + 2];
+                    if (a === null || b === null || c === null) continue;
+                    let m = (a + b + c) / 3;
+                    if (melhor3 === null || m < melhor3) { melhor3 = m; inicio3 = i; }
+                }
+                // Desvio médio absoluto: distância média, em segundos, de cada
+                // volta válida em relação à média daquele piloto.
+                let desvio = media !== null && validos.length
+                    ? validos.reduce((soma, t) => soma + Math.abs(t - media), 0) / validos.length
+                    : null;
+                return { pos: idx + 1, piloto: p.piloto, media, desvio, voltas: validos.length, melhor3, inicio3 };
+            });
+
+            let comMedia = dados.filter(d => d.media !== null);
+            let mediaGlobal = comMedia.length ? comMedia.reduce((a, d) => a + d.media, 0) / comMedia.length : null;
+            let globalHtml = `<div><strong>Média global dos pilotos:</strong> <span class="fastlap-tempo">${formatarTempo(mediaGlobal)}</span> por volta <span class="fastlap-volta">(média de ${comMedia.length} ${comMedia.length === 1 ? 'piloto' : 'pilotos'})</span></div>`;
+
+            let porPosicaoHtml = dados.map(d =>
+                `<div class="fastlap-linha"><span class="fastlap-pos">${d.pos}º</span> ${linkPilotoHtml(d.piloto)} <span class="fastlap-tempo">${formatarTempo(d.media)}</span> <span class="fastlap-volta">(${d.voltas} ${d.voltas === 1 ? 'volta' : 'voltas'})</span></div>`
+            ).join('');
+
+            let desvioHtml = dados.map(d =>
+                `<div class="fastlap-linha"><span class="fastlap-pos">${d.pos}º</span> ${linkPilotoHtml(d.piloto)} <span class="fastlap-tempo">±${d.desvio === null ? '—' : d.desvio.toFixed(3).replace('.', ',') + 's'}</span> <span class="fastlap-volta">desvio médio</span></div>`
+            ).join('');
+
+            let melhores3Html = dados.map(d =>
+                `<div class="fastlap-linha"><span class="fastlap-pos">${d.pos}º</span> ${linkPilotoHtml(d.piloto)} <span class="fastlap-tempo">${formatarTempo(d.melhor3)}</span> <span class="fastlap-volta">${d.inicio3 !== null ? `(voltas ${d.inicio3 + 1}–${d.inicio3 + 3})` : '(sem 3 voltas consecutivas)'}</span></div>`
+            ).join('');
+
+            return `
+                ${globalHtml}
+                <div class="consistencia-grupo">
+                    <div class="consistencia-titulo">📊 Média por posição (ordem do pódio)</div>
+                    ${porPosicaoHtml}
+                </div>
+                <div class="consistencia-grupo">
+                    <div class="consistencia-titulo">🔥 Média das 3 melhores voltas consecutivas</div>
+                    ${melhores3Html}
+                </div>
+                <div class="consistencia-grupo">
+                    <div class="consistencia-titulo">↕️ Desvio médio de consistência</div>
+                    ${desvioHtml}
+                </div>
+            `;
+        }
+
         function gerarLaudoTecnicoSessao(ordenados) {
             if (!ordenados || ordenados.length === 0) return "<div style='color: var(--text-muted);'>Dados insuficientes para laudo.</div>";
-            
-            let vencedor = ordenados[0];
-            let melhorVoltaSessao = Math.min(...ordenados.map(p => p.melhorVoltaVal || Infinity));
-            let pilotoMelhorVolta = ordenados.find(p => p.melhorVoltaVal === melhorVoltaSessao);
 
             return `
                 <div class="analysis-section-block">
                     <div class="analysis-section-title">🏆 DOMÍNIO DA SESSÃO</div>
-                    <div class="analysis-section-content">${linkPilotoHtml(vencedor.piloto)} liderou a prova e completou um total de ${vencedor.laps ? vencedor.laps.length : 0} voltas válidas.</div>
+                    <div class="analysis-section-content"><div class="dominio-narrativa">${gerarNarrativaDominioSessao(ordenados)}</div></div>
                 </div>
                 <div class="analysis-section-block" style="margin-top: 4px;">
                     <div class="analysis-section-title">⚡ VOLTA MAIS RÁPIDA (FASTEST LAP)</div>
-                    <div class="analysis-section-content">Pertence a ${pilotoMelhorVolta ? linkPilotoHtml(pilotoMelhorVolta.piloto) : '--'} com o tempo cravado de <span class="text-green">${pilotoMelhorVolta ? pilotoMelhorVolta.melhorVoltaTxt : '--'}</span>.</div>
+                    <div class="analysis-section-content">${gerarNarrativaFastLapHtml(ordenados)}</div>
                 </div>
                 <div class="analysis-section-block" style="margin-top: 4px;">
                     <div class="analysis-section-title">🎯 ÍNDICE DE CONSISTÊNCIA</div>
-                    <div class="analysis-section-content">A média de ritmo do vencedor foi de ${vencedor.mediaTxt} por volta, apresentando um desvio de consistência de ${vencedor.desvio}.</div>
+                    <div class="analysis-section-content">${gerarNarrativaConsistenciaHtml(ordenados)}</div>
                 </div>
             `;
         }
