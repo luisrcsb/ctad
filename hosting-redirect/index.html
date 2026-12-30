@@ -4097,9 +4097,16 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             let pontos = {}, corridas = {}, vitorias = {};
             let vistos = new Set();
             let totalBaterias = 0;
+            let anoAtual = new Date().getFullYear();
             (listaJsonsCache || []).forEach(arq => {
                 if ((arq.tipoSessao || 'desconhecido') !== 'corrida') return;
-                let mes = String(chaveRodadaBateria(arq) || '').slice(0, 7);
+                let chaveDia = String(chaveRodadaBateria(arq) || '');
+                let anoSessao = parseInt(chaveDia.slice(0, 4), 10);
+                // O ranking do ano atual só considera o ano civil corrente.
+                // Ex.: em janeiro/2027, nenhuma bateria de dezembro/2026 entra
+                // na contagem; dezembro fica disponível apenas como histórico.
+                if (anoSessao !== anoAtual) return;
+                let mes = chaveDia.slice(0, 7);
                 if (mes !== mesKey) return;
                 let chave = chaveUnicaSessaoRanking(arq);
                 if (vistos.has(chave)) return;
@@ -4215,9 +4222,17 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                     return na - nb;
                 });
             });
+            let anoAtual = new Date().getFullYear();
             let rodadaAtual = gruposRodada.length ? gruposRodada[0].rodada : null;
-            let houveNovaRodada = rodadaAtual !== ultimaRodadaAtualCache;
-            ultimaRodadaAtualCache = rodadaAtual;
+            let rodadaAtualValida = rodadaAtual && parseInt(String(rodadaAtual).slice(0, 4), 10) === anoAtual;
+            let houveNovaRodada = rodadaAtualValida && rodadaAtual !== ultimaRodadaAtualCache;
+            ultimaRodadaAtualCache = rodadaAtualValida ? rodadaAtual : null;
+
+            // Sessões e baterias de anos anteriores ficam em um único bloco
+            // recolhido (detalhes sob demanda), mantendo o ano atual inteiro na
+            // barra. Isso evita que dezembro/2026 contamine o ano de 2027.
+            let gruposAnoAtual = gruposRodada.filter(g => parseInt(String(g.rodada).slice(0, 4), 10) === anoAtual);
+            let gruposAnosAnteriores = gruposRodada.filter(g => parseInt(String(g.rodada).slice(0, 4), 10) < anoAtual);
 
             let bateriasSelecionadasAntigas = Array.from(document.querySelectorAll('.filter-bateria:checked')).map(cb => cb.value);
             let chavesRenderizadasAntes = new Set(bateriasRenderizadasCache);
@@ -4261,10 +4276,26 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                 return `<div class="filtro-rodada-grupo">${cabecalho}<div class="filtro-rodada-itens">${itensHtml}</div></div>`;
             };
             // Dia ATUAL exposto por inteiro na barra (🔥, com checkbox por
-            // bateria + do dia); os dias anteriores só aparecem na lista recolhida.
+            // bateria + do dia). Dias anteriores do ano atual ficam recolhidos
+            // em uma lista compacta; anos anteriores ficam num único histórico.
             let chipAtual = document.getElementById('bateria-atual-chip');
-            if (chipAtual) chipAtual.innerHTML = gruposRodada.length ? montarGrupoHtml(gruposRodada[0], true) : '';
-            batContainer.innerHTML = gruposRodada.slice(1).map(g => montarGrupoHtml(g, false)).join('');
+            if (chipAtual) chipAtual.innerHTML = gruposAnoAtual.length ? montarGrupoHtml(gruposAnoAtual[0], true) : '';
+
+            let anterioresAnoAtualHtml = gruposAnoAtual.slice(1).map(g => montarGrupoHtml(g, false)).join('');
+            let anosAnterioresHtml = '';
+            if (gruposAnosAnteriores.length > 0) {
+                let anos = {};
+                gruposAnosAnteriores.forEach(g => {
+                    let ano = String(g.rodada).slice(0, 4);
+                    if (!anos[ano]) anos[ano] = [];
+                    anos[ano].push(g);
+                });
+                anosAnterioresHtml = Object.keys(anos).sort((a, b) => b - a).map(ano => {
+                    let dias = anos[ano].map(g => montarGrupoHtml(g, false)).join('');
+                    return `<details class="historico-sessoes-ano"><summary>📚 Sessões de ${escapeHtml(ano)} <span style="color:var(--text-muted);">(${anos[ano].length} ${anos[ano].length === 1 ? 'dia' : 'dias'})</span></summary><div class="historico-sessoes-lista">${dias}</div></details>`;
+                }).join('');
+            }
+            batContainer.innerHTML = anterioresAnoAtualHtml + anosAnterioresHtml;
             sincronizarCabecalhosRodada();
             atualizarChipBateriaAtual(gruposRodada);
             atualizarInfoSelecaoBaterias();

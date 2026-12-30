@@ -307,6 +307,12 @@
         .ranking-mes-chip.atual { border-color: var(--accent-blue); color: var(--accent-blue); }
         .piloto-ranking-pts { font-size: 0.82rem; font-weight: 800; color: var(--accent-gold); }
 
+        /* Histórico compacto de sessões/baterias por ano anterior */
+        .historico-sessoes-ano { width: 100%; margin-top: 6px; border: 1px solid var(--border-card); border-radius: 8px; background: var(--bg-card); }
+        .historico-sessoes-ano summary { cursor: pointer; padding: 7px 9px; font-size: 0.76rem; font-weight: 800; color: var(--text-muted); }
+        .historico-sessoes-ano[open] summary { color: var(--accent-gold); border-bottom: 1px dashed var(--border-card); }
+        .historico-sessoes-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px; padding: 7px; }
+
         /* Narração do Laudo Técnico: Domínio da Sessão + Fastest Lap */
         .dominio-narrativa { display: flex; flex-direction: column; gap: 5px; line-height: 1.5; }
         .dominio-linha { font-size: 0.8rem; }
