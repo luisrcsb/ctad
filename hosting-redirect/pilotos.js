@@ -459,6 +459,7 @@
                 let idxPiloto = ordenados.findIndex(o => o.piloto === nomePiloto);
 
                 if (idxPiloto !== -1) {
+                    let pos = idxPiloto + 1;
                     // Só conta vitórias/pódios se for sessão de CORRIDA (ignora treino/qualify)
                     const tipoSessao = arq.tipoSessao || 'desconhecido';
                     const isCorrida = tipoSessao === 'corrida';
@@ -470,7 +471,6 @@
                     } else {
                         sessoesContadas.add(chaveUnica);
                         if (isCorrida) {
-                            let pos = idxPiloto + 1;
                             if (pos === 1) vitorias++;
                             if (pos <= 3) podios++;
                         }
