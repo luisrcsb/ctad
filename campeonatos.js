@@ -119,7 +119,7 @@
         }
         tbody.innerHTML = keys.map(function (pk) {
             var nome = (inscritos[pk] && inscritos[pk].nome) || pk;
-            return '<tr><td><strong>' + escapeHtml(nome) + '</strong></td>' +
+            return '<tr><td><strong>' + linkPilotoHtml(nome) + '</strong></td>' +
                 '<td style="text-align: right;"><button class="btn-text-action" style="color: var(--accent-red);" onclick="removerPilotoCampeonatoZRound(\'' + pk + '\')">Remover</button></td></tr>';
         }).join('');
     };

@@ -769,16 +769,15 @@
                     </div>
                 </div>
                 <div class="card" style="margin-bottom: 0;">
-                    <div class="card-header">🥊 Pilotos & ⚔️ Desafios</div>
+                    <div class="card-header">🏆 Ranking dos Pilotos</div>
                     <div style="font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 6px 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                        <span>🏆 Top ELO & ⚔️ Desafios</span>
-                        <button class="btn-text-action" onclick="limparSelecao('filter-piloto')" title="Desmarca todos os pilotos do filtro">🗑️ Limpar pilotos</button>
+                        <span id="ranking-mes-titulo">Carregando…</span>
+                        <button class="btn-text-action" onclick="limparSelecao('filter-piloto')" title="Desmarca todos os pilotos do filtro">🗑️ Limpar</button>
                     </div>
+                    <div class="ranking-meses-lista" id="ranking-meses-lista"></div>
+                    <div id="ranking-baterias-info" style="font-size: 0.66rem; color: var(--text-muted); margin: 4px 0;"></div>
                     <div class="bloco-pilotos-filtro">
                         <div class="checkbox-container" id="filtro-pilotos-container"></div>
-                    </div>
-                    <div id="kpi-desafios-conteudo" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
-                        <div style="color: var(--text-muted); font-size: 0.8rem;">Carregando desafios...</div>
                     </div>
                 </div>
             </section>
@@ -1083,6 +1082,12 @@
         // Firebase em ordem diferente) carrega marcado por padrão — antes, um
         // piloto que só aparecia na 2ª renderização (ex.: Hélio) ficava sem marca.
         let pilotosDesmarcadosFiltro = new Set();
+        // Ranking mensal: pontuação do campeonato por posição em cada bateria
+        // de corrida (1º=25, 2º=18, 3º=15...). null = mês atual.
+        const PONTOS_RANKING_MENSAL = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+        const MESES_ABREV_RANKING = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+        const MESES_NOME_RANKING = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        let rankingMesSelecionado = null;
 
         // Aviso visível de falha na conexão com o banco (script do Firebase
         // bloqueado por antivírus/adblock, rede, etc.). Sem isso a página
@@ -2341,7 +2346,7 @@
             } else {
                 tbody.innerHTML = pKeys.map(pk => `
                     <tr>
-                        <td><strong>${escapeHtml(pilotosInscritos[pk].nome)}</strong></td>
+                        <td><strong>${linkPilotoHtml(pilotosInscritos[pk].nome)}</strong></td>
                         <td style="text-align: right;"><button class="btn-text-action" style="color: var(--accent-red);" onclick="removerPilotoParticipar('${pk}')">Remover</button></td>
                     </tr>`).join('');
             }
@@ -2604,7 +2609,7 @@
                 return `
                     <tr>
                         <td style="font-weight: 700;">${idx + 1}º</td>
-                        <td>${escapeHtml(r.piloto)}</td>
+                        <td>${linkPilotoHtml(r.piloto)}</td>
                         <td style="font-size: 0.72rem; color: var(--text-muted);">${voltasTxt}</td>
                         <td style="font-weight: 700; color: var(--accent-gold);">${r.melhorTempo.toFixed(3).replace('.', ',')}s</td>
                     </tr>`;
@@ -2890,7 +2895,7 @@
             } else {
                 tbodyPilotos.innerHTML = pKeys.map(pk => `
                     <tr>
-                        <td><strong>${escapeHtml(pilotosInscritos[pk].nome)}</strong></td>
+                        <td><strong>${linkPilotoHtml(pilotosInscritos[pk].nome)}</strong></td>
                         <td style="text-align: right;"><button class="btn-text-action" style="color: var(--accent-red);" onclick="removerPilotoCampeonatoZRound('${pk}')">Remover</button></td>
                     </tr>`).join('');
             }
@@ -2970,7 +2975,7 @@
                         pilotoGridAtual.map((pilotoNome, idx) => `
                             <tr>
                                 <td><span class="pos-badge">${idx + 1}º</span></td>
-                                <td><strong>${escapeHtml(pilotoNome)}</strong></td>
+                                <td><strong>${linkPilotoHtml(pilotoNome)}</strong></td>
                                 <td><span style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(criterioTexto)}</span></td>
                             </tr>
                         `).join('');
@@ -2992,7 +2997,7 @@
                         let linhas = pilotosDaChave.map((pilotoNome, idx) => `
                             <tr>
                                 <td><span class="pos-badge">${idx + 1}º</span></td>
-                                <td><strong>${escapeHtml(pilotoNome)}</strong></td>
+                                <td><strong>${linkPilotoHtml(pilotoNome)}</strong></td>
                                 <td><span style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(criterioTexto)}</span></td>
                             </tr>`).join('');
                         return `
@@ -3033,7 +3038,7 @@
                     return `
                         <tr>
                             <td><span class="pos-badge">${idx + 1}º</span></td>
-                            <td><strong>${escapeHtml(r.piloto)}</strong></td>
+                            <td><strong>${linkPilotoHtml(r.piloto)}</strong></td>
                             ${provasCelulasHtml}
                             <td style="text-align: right; color: var(--accent-gold); font-weight: 700;">${r.pontos} pts</td>
                         </tr>`;
@@ -3684,7 +3689,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                     
                     diffHtml += `
                         <tr style="color:${cor};">
-                            <td style="font-weight:600;">${icone} ${escapeHtml(nome)}</td>
+                            <td style="font-weight:600;">${icone} ${linkPilotoHtml(nome)}</td>
                             <td>${posA} → ${posN}</td>
                             <td>${melhorA} → ${melhorN}</td>
                             <td>${voltasA} → ${voltasN}</td>
@@ -3767,7 +3772,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                 return;
             }
             let html = '<div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">' +
-                '<div style="font-weight:700;color:var(--text-title);">' + escapeHtml(piloto.piloto) + '</div>' +
+                '<div style="font-weight:700;color:var(--text-title);">' + linkPilotoHtml(piloto.piloto) + '</div>' +
                 '<div style="font-size:0.75rem;color:var(--text-muted);">' + laps.length + ' volta(s)</div></div>' +
                 '<div style="overflow-x:auto;"><table style="width:100%;min-width:600px;"><thead><tr style="background:var(--bg-input);">' +
                 '<th style="padding:8px;text-align:center;width:60px;">#</th>' +
@@ -4076,6 +4081,76 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             atualizarDashboard();
         };
 
+        // ===== Ranking mensal dos pilotos (pontos por bateria de corrida) =====
+        function mesAtualRanking() {
+            let d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        }
+
+        function chaveUnicaSessaoRanking(arq) {
+            if (arq && arq.fileHash) return 'hash:' + arq.fileHash;
+            let sessaoStr = (arq && (arq.sessao || arq.nomeArquivoOriginal)) || '';
+            return 'nome:' + extrairPesoOrdenacao(sessaoStr);
+        }
+
+        function calcularRankingMensal(mesKey) {
+            let pontos = {}, corridas = {}, vitorias = {};
+            let vistos = new Set();
+            let totalBaterias = 0;
+            (listaJsonsCache || []).forEach(arq => {
+                if ((arq.tipoSessao || 'desconhecido') !== 'corrida') return;
+                let mes = String(chaveRodadaBateria(arq) || '').slice(0, 7);
+                if (mes !== mesKey) return;
+                let chave = chaveUnicaSessaoRanking(arq);
+                if (vistos.has(chave)) return;
+                vistos.add(chave);
+                let todosBat = (arq.dados || []).map(d => {
+                    let pReal = d.piloto ? d.piloto.trim() : "";
+                    let safeKey = pReal.replace(/[.#$\/\[\]]/g, "_");
+                    if (mesclagensCache[safeKey]) pReal = mesclagensCache[safeKey];
+                    return { ...d, piloto: pReal };
+                }).filter(d => d.piloto && d.laps && d.laps.length > 0);
+                let ordenados = ordenarParticipantesBateria(todosBat);
+                if (ordenados.length === 0) return;
+                totalBaterias++;
+                ordenados.forEach((o, idx) => {
+                    let pos = idx + 1;
+                    let pts = pos <= PONTOS_RANKING_MENSAL.length ? PONTOS_RANKING_MENSAL[pos - 1] : 0;
+                    if (pts <= 0) return;
+                    pontos[o.piloto] = (pontos[o.piloto] || 0) + pts;
+                    corridas[o.piloto] = (corridas[o.piloto] || 0) + 1;
+                    if (pos === 1) vitorias[o.piloto] = (vitorias[o.piloto] || 0) + 1;
+                });
+            });
+            return { pontos, corridas, vitorias, totalBaterias };
+        }
+
+        // Meses FECHADOS do ano (jan até o mês anterior ao atual), em forma
+        // curta de 3 letras. O mês atual fica sempre exposto no ranking.
+        function renderizarMesesRanking() {
+            let el = document.getElementById('ranking-meses-lista');
+            if (!el) return;
+            let agora = new Date();
+            let ano = agora.getFullYear();
+            let mesAtual = agora.getMonth() + 1;
+            let selecionado = rankingMesSelecionado || mesAtualRanking();
+            let chips = [];
+            for (let m = 1; m < mesAtual; m++) {
+                let key = ano + '-' + String(m).padStart(2, '0');
+                chips.push(`<button type="button" class="ranking-mes-chip${key === selecionado ? ' ativo' : ''}" onclick="selecionarMesRanking('${key}')" title="${MESES_NOME_RANKING[m - 1]} ${ano}">${MESES_ABREV_RANKING[m - 1]}</button>`);
+            }
+            if (selecionado !== mesAtualRanking()) {
+                chips.push(`<button type="button" class="ranking-mes-chip atual" onclick="selecionarMesRanking(null)" title="Voltar ao mês atual (${MESES_NOME_RANKING[mesAtual - 1]} ${ano})">${MESES_ABREV_RANKING[mesAtual - 1]} • atual</button>`);
+            }
+            el.innerHTML = chips.join('') || '<span style="font-size:0.68rem; color:var(--text-muted);">Janeiro é o mês atual.</span>';
+        }
+
+        window.selecionarMesRanking = function(mesKey) {
+            rankingMesSelecionado = mesKey;
+            renderizarMesesRanking();
+            gerarFiltrosDinamicos();
+        };
+
         function gerarFiltrosDinamicos() {
             const batContainer = document.getElementById('filtro-baterias-container');
             const pilContainer = document.getElementById('filtro-pilotos-container');
@@ -4202,29 +4277,41 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             });
 
             let tagsAutomaticasGlobaisFiltro = calcularTagsAutomaticasPilotos();
-            // Lista ÚNICA: filtro de pilotos + Top ELO no mesmo bloco (sem
-            // nomes repetidos). Ordena por ELO desc — empate por nome
-            // (localeCompare: senão "Hélio" cai no fim em vez de perto de
-            // "Henrique"). Atualiza sozinha: o listener de pilotosMetadados
-            // reexecuta esta função a cada mudança de ELO.
+            // Ranking do mês: pontos por posição em cada bateria de corrida,
+            // pela tabela do campeonato (25, 18, 15, 12, 10, 8, 6, 4, 2, 1).
+            // Os checkboxes continuam filtrando o dashboard.
+            let mesExibido = rankingMesSelecionado || mesAtualRanking();
+            let rankingMes = calcularRankingMensal(mesExibido);
+            let tituloMesEl = document.getElementById('ranking-mes-titulo');
+            if (tituloMesEl) {
+                let partes = mesExibido.split('-');
+                tituloMesEl.textContent = '🏅 ' + MESES_NOME_RANKING[parseInt(partes[1], 10) - 1] + ' ' + partes[0];
+            }
+            let infoBatEl = document.getElementById('ranking-baterias-info');
+            if (infoBatEl) infoBatEl.textContent = rankingMes.totalBaterias + (rankingMes.totalBaterias === 1 ? ' bateria de corrida' : ' baterias de corrida');
+            renderizarMesesRanking();
+
             let linhasPilotos = listaNomesUnicos.map(piloto => {
                 let meta = pilotosMetadadosCache[piloto] || {};
-                let elo = (typeof meta.elo === 'number') ? meta.elo : ELO_INICIAL;
-                let corridas = (typeof meta.corridas === 'number') ? meta.corridas : 0;
-                let vitorias = (typeof meta.vitorias === 'number') ? meta.vitorias : 0;
                 let labelExib = meta.apelido ? `${piloto} (${meta.apelido})` : piloto;
-                return { piloto, labelExib, elo, corridas, vitorias };
-            }).sort((a, b) => b.elo !== a.elo ? b.elo - a.elo : a.piloto.localeCompare(b.piloto, 'pt-BR'));
+                return {
+                    piloto, labelExib,
+                    pontos: rankingMes.pontos[piloto] || 0,
+                    corridas: rankingMes.corridas[piloto] || 0,
+                    vitorias: rankingMes.vitorias[piloto] || 0
+                };
+            }).sort((a, b) => b.pontos !== a.pontos ? b.pontos - a.pontos
+                : b.vitorias !== a.vitorias ? b.vitorias - a.vitorias
+                : a.piloto.localeCompare(b.piloto, 'pt-BR'));
 
             let cabecalhoListaPilotos = `
                 <div style="display:flex; align-items:center; gap:6px; padding:2px 0; border-bottom:1px solid var(--border-card); font-size:0.6rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">
                     <input type="checkbox" title="Marcar/desmarcar todos os pilotos" onchange="alternarTodosPilotos(this)">
                     <span style="width:22px; text-align:center;">#</span>
                     <span style="flex:1; min-width:0;">Piloto</span>
-                    <span style="width:34px; text-align:right;">ELO</span>
-                    <span style="width:26px; text-align:right;" title="Corridas disputadas">Cor</span>
+                    <span style="width:34px; text-align:right;" title="Pontos no mês">Pts</span>
+                    <span style="width:26px; text-align:right;" title="Corridas pontuadas">Cor</span>
                     <span style="width:26px; text-align:right;" title="Vitórias">Vit</span>
-                    <span style="width:46px;"></span>
                 </div>`;
 
             pilContainer.innerHTML = cabecalhoListaPilotos + (linhasPilotos.length ? linhasPilotos.map((p, idx) => {
@@ -4238,13 +4325,12 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                         <input type="checkbox" value="${escapeHtml(p.piloto)}" class="filter-piloto" ${marcado} onchange="filtroPilotoAlterado(this)">
                         <span style="font-size: 0.72rem; font-weight: 700; color: ${posCor}; width: 22px; text-align: center; flex-shrink: 0;">${idx + 1}º</span>
                         <label class="checkbox-item" style="flex: 1; min-width: 0; margin: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            ${escapeHtml(p.labelExib)}
+                            ${linkPilotoHtml(p.piloto, p.labelExib)}
                         </label>
                         ${iconesTagsHtml}
-                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--accent-gold); width: 34px; text-align: right; flex-shrink: 0;">${p.elo}</span>
-                        <span style="font-size: 0.72rem; color: var(--text-muted); width: 26px; text-align: right; flex-shrink: 0;" title="Corridas disputadas">${p.corridas}</span>
+                        <span class="piloto-ranking-pts" style="width: 34px; text-align: right; flex-shrink: 0;" title="Pontos no mês">${p.pontos}</span>
+                        <span style="font-size: 0.72rem; color: var(--text-muted); width: 26px; text-align: right; flex-shrink: 0;" title="Corridas pontuadas">${p.corridas}</span>
                         <span style="font-size: 0.72rem; color: var(--accent-green); font-weight: 600; width: 26px; text-align: right; flex-shrink: 0;" title="Vitórias">${p.vitorias}</span>
-                        <button class="btn-text-action" data-piloto="${escapeHtml(p.piloto)}" onclick="abrirDossiePiloto(this.dataset.piloto)">Resumo</button>
                     </div>
                 `;
             }).join('') : '<div style="font-size: 0.75rem; color: var(--text-muted); padding: 6px 0;">Nenhum piloto.</div>');
@@ -4294,6 +4380,44 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             sincronizarCabecalhosRodada();
             atualizarInfoSelecaoBaterias();
             atualizarDashboard();
+        };
+
+        // Chamado pelos links de bateria dentro da ficha do piloto: fecha a
+        // ficha, deixa SÓ aquela bateria marcada no filtro e rola até o card.
+        window.irParaBateria = function(bateriaKey, rotulo) {
+            if (typeof fecharDossiePiloto === 'function') fecharDossiePiloto();
+            let todos = Array.from(document.querySelectorAll('.filter-bateria'));
+            let cb = bateriaKey ? todos.find(c => c.value === bateriaKey) : null;
+            if (!cb && rotulo) {
+                let alvo = String(rotulo).trim();
+                cb = todos.find(c => {
+                    let lbl = c.closest('label');
+                    if (!lbl) return false;
+                    let txt = lbl.textContent.trim();
+                    return txt === alvo || txt === alvo.padStart(2, '0') || (lbl.getAttribute('title') || '').includes(alvo);
+                }) || null;
+            }
+            if (!cb) {
+                if (typeof Utils !== 'undefined' && Utils.toast) Utils.toast('Bateria não encontrada no filtro.', 'info');
+                return;
+            }
+            todos.forEach(c => { c.checked = false; });
+            cb.checked = true;
+            let containerAntigos = document.getElementById('filtro-baterias-container');
+            if (containerAntigos && containerAntigos.contains(cb) && !containerAntigos.classList.contains('aberta')) {
+                alternarListaBaterias();
+            }
+            sincronizarCabecalhosRodada();
+            atualizarInfoSelecaoBaterias();
+            bateriaFiltroAlterada();
+            setTimeout(() => {
+                let bloco = Array.from(document.querySelectorAll('.session-block'))
+                    .find(b => b.getAttribute('data-batkey') === cb.value);
+                if (!bloco) return;
+                bloco.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                bloco.classList.add('bateria-focada');
+                setTimeout(() => bloco.classList.remove('bateria-focada'), 2600);
+            }, 120);
         };
 
         // checked = todas as baterias do dia marcadas; indeterminate = só algumas.
@@ -4419,7 +4543,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                     }
                 });
                 let melhorVoltaHtml = melhorVoltaVal < 999999
-                    ? `${melhorVoltaVal.toFixed(3)}s <span style="font-size:0.65rem;">(${((26 / melhorVoltaVal) * 3.6 * 28).toFixed(1)}km/h)</span><div style="font-size:0.62rem; color:var(--accent-green);">${melhorVoltaPiloto} (V${melhorVoltaNum})</div>`
+                    ? `${melhorVoltaVal.toFixed(3)}s <span style="font-size:0.65rem;">(${((26 / melhorVoltaVal) * 3.6 * 28).toFixed(1)}km/h)</span><div style="font-size:0.62rem; color:var(--accent-green);">${melhorVoltaPiloto ? linkPilotoHtml(melhorVoltaPiloto) : '--'} (V${melhorVoltaNum})</div>`
                     : '--';
 
                 // 3. Voltas Válidas Analisadas
@@ -4447,7 +4571,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                     <div style="background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 8px; padding: 10px;">
                         <div style="font-weight: 700; color: var(--accent-blue); font-size: 0.75rem; margin-bottom: 6px; border-bottom: 1px solid var(--border-card); padding-bottom: 4px;">${escapeHtml(sessaoNome)}</div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.68rem;">
-                            <div><span style="color: var(--text-muted);">👑 Vencedor:</span> <span style="color: var(--text-main);">${escapeHtml(vencedor)}</span></div>
+                            <div><span style="color: var(--text-muted);">👑 Vencedor:</span> ${vencedor === '--' ? '--' : linkPilotoHtml(vencedor)}</div>
                             <div><span style="color: var(--text-muted);">⚡ Melhor Volta:</span> ${melhorVoltaHtml}</div>
                             <div><span style="color: var(--text-muted);">📊 Voltas Válidas:</span> <span style="color: var(--text-main); font-weight: 600;">${totalVoltas}</span></div>
                             <div><span style="color: var(--text-muted);">⏱️ Média Grid:</span> ${mediaHtml}</div>
@@ -4481,13 +4605,13 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                         let infoExtraHtml = "";
                         if (isEncerrado) {
                             let ranking = calcularClassificacaoBancoSeparado(camp);
-                            let podiumStr = ranking.length > 0 ? ranking.slice(0, 3).map((r, i) => `${i+1}º ${r.piloto} (${r.pontos} pts)`).join(' • ') : "Sem pontuação registrada";
-                            infoExtraHtml = `<div style="font-size: 0.72rem; color: var(--text-main); margin-top: 3px;">🏅 <strong>Resultado:</strong> ${escapeHtml(podiumStr)}</div>`;
+                            let podiumHtml = ranking.length > 0 ? ranking.slice(0, 3).map((r, i) => `${i+1}º ${linkPilotoHtml(r.piloto)} (${r.pontos} pts)`).join(' • ') : "Sem pontuação registrada";
+                            infoExtraHtml = `<div style="font-size: 0.72rem; color: var(--text-main); margin-top: 3px;">🏅 <strong>Resultado:</strong> ${podiumHtml}</div>`;
                         } else {
                             let inscritosObj = camp.pilotosInscritos || {};
                             let inscritosNomes = Object.values(inscritosObj).map(p => p.nome);
-                            let inscritosStr = inscritosNomes.length > 0 ? inscritosNomes.join(', ') : "Nenhum piloto inscrito";
-                            infoExtraHtml = `<div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">👥 <strong>Inscritos:</strong> ${escapeHtml(inscritosStr)}</div>`;
+                            let inscritosHtml = inscritosNomes.length > 0 ? inscritosNomes.map(n => linkPilotoHtml(n)).join(', ') : "Nenhum piloto inscrito";
+                            infoExtraHtml = `<div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">👥 <strong>Inscritos:</strong> ${inscritosHtml}</div>`;
                         }
 
                         let acaoBtn = isEncerrado ? 
@@ -4682,7 +4806,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                             let descricoes = mudancas.map(m => {
                                 let corClasse = m.tipo === 'ganho' ? 'tag-gain' : 'tag-loss';
                                 let acao = m.tipo === 'ganho' ? 'ganhou' : 'perdeu';
-                                return `<strong>${escapeHtml(m.piloto)}</strong> ${acao} <span class="${corClasse}">(${m.posAnterior}º ➔ ${m.posAtual}º)</span>`;
+                                return `${linkPilotoHtml(m.piloto)} ${acao} <span class="${corClasse}">(${m.posAnterior}º ➔ ${m.posAtual}º)</span>`;
                             }).join(' • ');
                             return `<div class="position-log-item">Volta ${voltaNum}: ${descricoes}</div>`;
                         }).join('');
@@ -4788,11 +4912,11 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             return `
                 <div class="analysis-section-block">
                     <div class="analysis-section-title">🏆 DOMÍNIO DA SESSÃO</div>
-                    <div class="analysis-section-content"><strong>${escapeHtml(vencedor.piloto)}</strong> liderou a prova e completou um total de ${vencedor.laps ? vencedor.laps.length : 0} voltas válidas.</div>
+                    <div class="analysis-section-content">${linkPilotoHtml(vencedor.piloto)} liderou a prova e completou um total de ${vencedor.laps ? vencedor.laps.length : 0} voltas válidas.</div>
                 </div>
                 <div class="analysis-section-block" style="margin-top: 4px;">
                     <div class="analysis-section-title">⚡ VOLTA MAIS RÁPIDA (FASTEST LAP)</div>
-                    <div class="analysis-section-content">Pertence a <strong>${pilotoMelhorVolta ? escapeHtml(pilotoMelhorVolta.piloto) : '--'}</strong> com o tempo cravado de <span class="text-green">${pilotoMelhorVolta ? pilotoMelhorVolta.melhorVoltaTxt : '--'}</span>.</div>
+                    <div class="analysis-section-content">Pertence a ${pilotoMelhorVolta ? linkPilotoHtml(pilotoMelhorVolta.piloto) : '--'} com o tempo cravado de <span class="text-green">${pilotoMelhorVolta ? pilotoMelhorVolta.melhorVoltaTxt : '--'}</span>.</div>
                 </div>
                 <div class="analysis-section-block" style="margin-top: 4px;">
                     <div class="analysis-section-title">🎯 ÍNDICE DE CONSISTÊNCIA</div>
@@ -4966,7 +5090,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             }).join('');
 
             const destaqueGeral = melhorVoltaGeral !== Infinity
-                ? `<span style="color:#ffd54f; font-weight:800;">🏆 Melhor volta da bateria: ${escapeHtml(pilotoMelhorVoltaGeral)} — ${formatarTempo(melhorVoltaGeral)} (volta ${voltaMelhorVoltaGeral})</span>`
+                ? `<span style="color:#ffd54f; font-weight:800;">🏆 Melhor volta da bateria: ${linkPilotoHtml(pilotoMelhorVoltaGeral)} — ${formatarTempo(melhorVoltaGeral)} (volta ${voltaMelhorVoltaGeral})</span>`
                 : `<span style="color:var(--text-muted);">Sem volta válida registrada.</span>`;
 
             const legenda = `

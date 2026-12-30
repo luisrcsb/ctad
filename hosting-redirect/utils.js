@@ -56,19 +56,42 @@
         };
     }
 
+    // Link do nome do piloto para a ficha pessoal (dossiê). O atributo
+    // data-piloto guarda o nome canônico; `rotulo` pode exibir nome+apelido.
+    // stopPropagation evita que um link dentro de <label> altere um checkbox.
+    function linkPilotoHtml(nome, rotulo, cssClasse) {
+        var canonico = String(nome === null || nome === undefined ? '' : nome);
+        if (!canonico.trim()) return escapeHtml(rotulo || '');
+        return '<a class="' + (cssClasse || 'piloto-link') + '" href="#" data-piloto="' +
+            escapeHtml(canonico) + '" onclick="return abrirDossiePilotoLink(this, event)" ' +
+            'title="Abrir ficha de ' + escapeHtml(canonico) + '">' +
+            escapeHtml(rotulo === null || rotulo === undefined ? canonico : rotulo) + '</a>';
+    }
+
+    function abrirDossiePilotoLink(el, ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        if (el && typeof window.abrirDossiePiloto === 'function') {
+            window.abrirDossiePiloto(el.getAttribute('data-piloto'));
+        }
+        return false;
+    }
+
     window.Utils = {
         escapeHtml: escapeHtml,
         escJsAttr: escJsAttr,
         escJs: escJsAttr,
         sanitizeId: sanitizeId,
         debounce: debounce,
-        memoize: memoize
+        memoize: memoize,
+        linkPilotoHtml: linkPilotoHtml
     };
 
     // Atalhos globais apenas se o legado ainda não os definiu.
     if (typeof window.escapeHtml !== 'function') window.escapeHtml = escapeHtml;
     if (typeof window.escJs !== 'function') window.escJs = escJsAttr;
     if (typeof window.sanitizeId !== 'function') window.sanitizeId = sanitizeId;
+    if (typeof window.linkPilotoHtml !== 'function') window.linkPilotoHtml = linkPilotoHtml;
+    if (typeof window.abrirDossiePilotoLink !== 'function') window.abrirDossiePilotoLink = abrirDossiePilotoLink;
 
     /* ---------------------------------------------------------------
        Kit WhatsApp (grátis, sem API nem servidor)

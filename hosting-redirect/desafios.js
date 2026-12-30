@@ -630,7 +630,7 @@ window.abrirModalDesafiarPiloto = function() {
             return `
                 <label class="checkbox-item convite-item" data-nome="${escapeHtml(nome + ' ' + rotulo)}" data-conta="${temConta ? '1' : '0'}" style="display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border-card); border-radius:8px; background:var(--bg-input); cursor:pointer;">
                     <input type="checkbox" class="convite-check" value="${escapeHtml(nome)}" style="width:16px; height:16px; accent-color:var(--accent-red);" onchange="atualizarHistoricoConfronto()">
-                    <span style="flex:1; font-size:0.82rem; color:var(--text-title);">${escapeHtml(rotulo)}</span>
+                    <span style="flex:1; font-size:0.82rem; color:var(--text-title);">${linkPilotoHtml(nome, rotulo)}</span>
                     ${temConta
                         ? `<span style="font-size:0.62rem; color:var(--accent-green); font-weight:700;">COM CONTA</span>`
                         : `<span style="font-size:0.62rem; color:var(--text-muted);">sem conta — não pode responder ainda</span>`}
@@ -737,11 +737,11 @@ function atualizarHistoricoConfronto() {
         : '<span style="font-size:1.2rem;">🏎️</span>';
     container.style.display = 'block';
     container.innerHTML = `
-        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase; margin-bottom:8px;">📊 Histórico: ${escapeHtml(pilotoVinculadoAoUsuario)} vs ${escapeHtml(adversario)}</div>
+        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase; margin-bottom:8px;">📊 Histórico: ${linkPilotoHtml(pilotoVinculadoAoUsuario)} vs ${linkPilotoHtml(adversario)}</div>
         <div style="display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:10px;">
-            <div style="text-align:center;">${cardImg(imgEu)}<br><span style="font-size:0.72rem; color:var(--text-title);">${escapeHtml(pilotoVinculadoAoUsuario)}</span></div>
+            <div style="text-align:center;">${cardImg(imgEu)}<br><span style="font-size:0.72rem; color:var(--text-title);">${linkPilotoHtml(pilotoVinculadoAoUsuario)}</span></div>
             <div style="font-size:1.2rem; font-weight:700; color:var(--accent-gold);">${historico.vitoriasA} x ${historico.vitoriasB}</div>
-            <div style="text-align:center;">${cardImg(imgAdv)}<br><span style="font-size:0.72rem; color:var(--text-title);">${escapeHtml(adversario)}</span></div>
+            <div style="text-align:center;">${cardImg(imgAdv)}<br><span style="font-size:0.72rem; color:var(--text-title);">${linkPilotoHtml(adversario)}</span></div>
         </div>
         ${historico.encontros.length > 0 ? `
             <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:6px;">Últimos ${Math.min(5, historico.encontros.length)} encontros:</div>

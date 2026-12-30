@@ -284,6 +284,28 @@
 
         .pos-badge { background: var(--accent-gold); color: #000; font-weight: bold; font-size: 0.75rem; padding: 2px 5px; border-radius: 4px; display: inline-block; }
         .session-badge { background: #1d3557; color: var(--accent-blue); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+
+        /* Ficha pessoal do piloto: tags, vitórias e posições com baterias clicáveis */
+        .dossier-secao-tags { background: var(--bg-input); border: 1px solid var(--border-card); border-radius: 8px; padding: 10px 12px; }
+        .dossier-vitorias-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255, 183, 3, 0.10); border: 1px solid rgba(255, 183, 3, 0.45); border-radius: 8px; padding: 10px 14px; }
+        .dossier-vitorias-label { font-size: 0.85rem; font-weight: 700; color: var(--accent-gold); }
+        .dossier-vitorias-valor { font-size: 1.5rem; font-weight: 900; color: var(--accent-gold); line-height: 1; }
+        .dossier-posicoes-lista { display: flex; flex-direction: column; gap: 6px; }
+        .dossier-pos-linha { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px; background: var(--bg-input); border: 1px solid var(--border-card); border-radius: 6px; font-size: 0.78rem; }
+        .dossier-pos-label { color: var(--text-main); min-width: 110px; }
+        .dossier-pos-count { color: var(--text-muted); font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+        .dossier-pos-baterias { display: flex; flex-wrap: wrap; gap: 4px; }
+        .dossier-bat-chip { background: rgba(58, 134, 255, 0.14); border: 1px solid rgba(58, 134, 255, 0.5); color: var(--accent-blue); border-radius: 4px; padding: 2px 7px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+        .dossier-bat-chip:hover { background: var(--accent-blue); color: #fff; }
+        .bateria-focada { outline: 2px solid var(--accent-gold); outline-offset: 2px; border-radius: 8px; }
+
+        /* Ranking mensal dos pilotos (pontos por bateria) */
+        .ranking-meses-lista { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+        .ranking-mes-chip { background: var(--bg-input); border: 1px solid var(--border-card); color: var(--text-muted); border-radius: 5px; padding: 2px 7px; font-size: 0.68rem; font-weight: 700; text-transform: lowercase; cursor: pointer; }
+        .ranking-mes-chip:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+        .ranking-mes-chip.ativo { background: rgba(255, 183, 3, 0.16); border-color: var(--accent-gold); color: var(--accent-gold); }
+        .ranking-mes-chip.atual { border-color: var(--accent-blue); color: var(--accent-blue); }
+        .piloto-ranking-pts { font-size: 0.82rem; font-weight: 800; color: var(--accent-gold); }
         .text-green { color: var(--accent-green); font-weight: 700; }
         
         .analysis-subrow-box { background: rgba(28, 38, 59, 0.6); border-left: 4px solid var(--accent-blue); border-radius: 6px; padding: 12px 14px; font-size: 0.82rem; color: var(--text-main); line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }

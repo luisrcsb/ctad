@@ -79,7 +79,7 @@
                     let apelidoVal = meta.apelido || "(Sem apelido)";
                     return `
                         <tr>
-                            <td><strong>${escapeHtml(p)}</strong></td>
+                            <td><strong>${linkPilotoHtml(p)}</strong></td>
                             <td><span style="color: var(--accent-gold);">${escapeHtml(apelidoVal)}</span></td>
                             <td style="text-align: right;"><button class="btn-action-primary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="abrirModalConfigurarPiloto('${escJs(p)}')">⚙️ Configurar</button></td>
                         </tr>`;
@@ -433,6 +433,8 @@
             let totalSessoes = participacoes.length;
             let vitorias = 0, podios = 0, totalVoltasDadas = 0, melhorVoltaGeral = 999999, somaDesvios = 0;
             let historicoSessaoHtml = [];
+            // pos -> [{ key, rotulo, nomeCompleto }] (somente corridas, deduplicadas)
+            let posicoesPorBateria = {};
 
             let tagsAutomaticasGlobais = calcularTagsAutomaticasPilotos();
             let tagsDoPiloto = obterTodasTagsPiloto(nomePiloto, tagsAutomaticasGlobais);
@@ -473,6 +475,13 @@
                         if (isCorrida) {
                             if (pos === 1) vitorias++;
                             if (pos <= 3) podios++;
+                            let nomeCompleto = formatarNomeSessao(arq.sessao || arq.nomeArquivoOriginal);
+                            if (!posicoesPorBateria[pos]) posicoesPorBateria[pos] = [];
+                            posicoesPorBateria[pos].push({
+                                key: arq.firebaseKey || '',
+                                rotulo: extrairNumeroBateria(arq) || nomeCompleto,
+                                nomeCompleto: nomeCompleto
+                            });
                         }
                     }
 
@@ -513,7 +522,37 @@
             if (podios > 0) conquistasHtml.push(`<span class="session-podium-tag podium-silver">🥈 Pódio (${podios}x)</span>`);
             if (totalVoltasDadas >= 50) conquistasHtml.push(`<span class="session-podium-tag podium-bronze">🏁 Maratonista (${totalVoltasDadas}v)</span>`);
 
+            // Resumo de posições: "1º lugar — N vezes: [86] [87] [88]",
+            // com cada bateria clicável para selecioná-la no filtro e ir até ela.
+            let medalhasPos = { 1: '🥇', 2: '🥈', 3: '🥉' };
+            let posicoesHtml = Object.keys(posicoesPorBateria).map(Number).sort((a, b) => a - b).map(pos => {
+                let itens = posicoesPorBateria[pos];
+                let chips = itens.map(it => `<button type="button" class="dossier-bat-chip" data-batkey="${escapeHtml(it.key)}" data-rotulo="${escapeHtml(it.rotulo)}" onclick="irParaBateria(this.dataset.batkey, this.dataset.rotulo)" title="${escapeHtml(it.nomeCompleto)} — clique para abrir esta bateria">${escapeHtml(it.rotulo)}</button>`).join('');
+                return `
+                    <div class="dossier-pos-linha">
+                        <span class="dossier-pos-label">${medalhasPos[pos] || '🏁'} <strong>${pos}º lugar</strong></span>
+                        <span class="dossier-pos-count">${itens.length} ${itens.length === 1 ? 'vez' : 'vezes'}</span>
+                        <span class="dossier-pos-baterias">${chips}</span>
+                    </div>`;
+            }).join('');
+
             bodyEl.innerHTML = `
+                <div class="dossier-secao-tags">
+                    <div class="config-panel-title" style="margin-bottom:6px;">🏷️ Tags do Piloto</div>
+                    ${tagsDoPiloto.length > 0 ? renderizarTagsPilotoHtml(tagsDoPiloto) : '<span style="color:var(--text-muted); font-size:0.78rem;">Nenhuma tag ainda.</span>'}
+                </div>
+
+                <div class="dossier-vitorias-card">
+                    <span class="dossier-vitorias-label">🏆 Vitórias</span>
+                    <span class="dossier-vitorias-valor">${vitorias}</span>
+                </div>
+
+                <div class="config-panel">
+                    <div class="config-panel-title">📊 Posições nas Corridas</div>
+                    <div class="dossier-posicoes-lista">${posicoesHtml || '<span style="color:var(--text-muted); font-size:0.78rem;">Nenhuma posição registrada.</span>'}</div>
+                    <div style="font-size:0.68rem; color:var(--text-muted); margin-top:6px;">Clique no número de uma bateria para abrir o resultado dela.</div>
+                </div>
+
                 <div class="dossier-grid">
                     <div class="dossier-kpi"><span class="dossier-kpi-label">Corridas</span><span class="dossier-kpi-value">${totalSessoes}</span></div>
                     <div class="dossier-kpi"><span class="dossier-kpi-label">Pódios</span><span class="dossier-kpi-value">${podios}</span></div>
@@ -521,8 +560,6 @@
                     <div class="dossier-kpi"><span class="dossier-kpi-label">Velocidade Máxima</span><span class="dossier-kpi-value">${velMax} km/h</span></div>
                     <div class="dossier-kpi"><span class="dossier-kpi-label">ELO</span><span class="dossier-kpi-value" style="color: var(--accent-gold); font-weight: 700;">${elo}</span></div>
                 </div>
-
-                ${tagsDoPiloto.length > 0 ? renderizarTagsPilotoHtml(tagsDoPiloto) : ''}
 
                 <div class="dossier-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
                     <div class="dossier-kpi"><span class="dossier-kpi-label">Melhor Volta</span><span class="dossier-kpi-value" style="color: var(--accent-green);">${melhorVoltaGeral < 999999 ? melhorVoltaGeral.toFixed(3) + 's' : '--'}</span></div>

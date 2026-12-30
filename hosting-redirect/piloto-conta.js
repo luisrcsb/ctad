@@ -85,7 +85,7 @@ if (pilotoVinculadoAoUsuario) {
                     : 1000;
                 corpo.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <div style="font-size:0.9rem; color:var(--text-title);">👋 Bem-vindo, <strong>${escapeHtml(pilotoVinculadoAoUsuario)}</strong>! <span style="font-size:0.75rem; color:var(--text-muted); word-break:break-all;">(${escapeHtml(usuarioAtual.email || '')})</span></div>
+                        <div style="font-size:0.9rem; color:var(--text-title);">👋 Bem-vindo, <strong>${linkPilotoHtml(pilotoVinculadoAoUsuario)}</strong>! <span style="font-size:0.75rem; color:var(--text-muted); word-break:break-all;">(${escapeHtml(usuarioAtual.email || '')})</span></div>
                         <div style="display:flex; align-items:center; gap:8px;">
                             <span style="font-size:0.72rem; font-weight:700; color:var(--accent-gold); background:rgba(255,183,3,0.12); padding:4px 10px; border-radius:6px;">ELO: ${elo}</span>
                             <button class="btn-action-danger" onclick="logoutContaPiloto()">Deslogar</button>
@@ -463,7 +463,7 @@ if (pilotoVinculadoAoUsuario) {
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                             <div style="min-width:0;">
                                 <strong style="font-size:0.85rem; color:var(--text-title); word-break:break-all;">${escapeHtml(email || uid)}</strong>
-                                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Vinculado a <span style="color:var(--accent-gold); font-weight:700;">${escapeHtml(v.piloto || '(sem piloto)')}</span>${dataFormatada ? ` • ${dataFormatada}` : ''}</div>
+                                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Vinculado a <span style="color:var(--accent-gold); font-weight:700;">${v.piloto ? linkPilotoHtml(v.piloto) : '(sem piloto)'}</span>${dataFormatada ? ` • ${dataFormatada}` : ''}</div>
                             </div>
                         </div>
                         <div style="display:flex; gap:6px; margin-top:6px;">

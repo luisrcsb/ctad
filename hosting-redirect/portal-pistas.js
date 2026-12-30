@@ -266,16 +266,22 @@
             var pid = r.pistaId || window.PISTA_PADRAO;
             (porPista[pid] = porPista[pid] || []).push(r);
         });
+        function linkPilotoPortal(nome) {
+            if (!nome || nome === '--') return '--';
+            return typeof window.linkPilotoHtml === 'function'
+                ? window.linkPilotoHtml(nome)
+                : escapeHtmlPortal(nome);
+        }
         var html = Object.keys(porPista).sort().map(function (pid) {
             var cards = porPista[pid].map(function (r) {
                 var p1 = (r.podio && r.podio[0]) || '--';
                 var p2 = (r.podio && r.podio[1]) || '--';
                 var p3 = (r.podio && r.podio[2]) || '--';
-                var mv = r.melhorVolta ? (r.melhorVolta.tempo.toFixed(3).replace('.', ',') + 's (' + r.melhorVolta.piloto + ')') : '--';
+                var mv = r.melhorVolta ? (r.melhorVolta.tempo.toFixed(3).replace('.', ',') + 's (' + linkPilotoPortal(r.melhorVolta.piloto) + ')') : '--';
                 return '<div style="background:var(--bg-input);padding:10px 12px;border-radius:8px;border:1px solid var(--border-card);">' +
                     '<strong style="color:var(--text-title);">🏁 ' + escapeHtmlPortal(r.sessao) + '</strong>' +
-                    '<div style="font-size:0.78rem;margin-top:4px;">🏆 1º ' + escapeHtmlPortal(p1) + ' • 🥈 2º ' + escapeHtmlPortal(p2) + ' • 🥉 3º ' + escapeHtmlPortal(p3) + '</div>' +
-                    '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">⚡ Melhor volta: ' + escapeHtmlPortal(mv) + ' • 👥 ' + (r.totalPilotos || 0) + ' pilotos</div>' +
+                    '<div style="font-size:0.78rem;margin-top:4px;">🏆 1º ' + linkPilotoPortal(p1) + ' • 🥈 2º ' + linkPilotoPortal(p2) + ' • 🥉 3º ' + linkPilotoPortal(p3) + '</div>' +
+                    '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">⚡ Melhor volta: ' + mv + ' • 👥 ' + (r.totalPilotos || 0) + ' pilotos</div>' +
                     '<div style="font-size:0.72rem;color:var(--accent-gold);margin-top:4px;">🔒 Entre como membro da pista para ver telemetria completa</div>' +
                     '</div>';
             }).join('');

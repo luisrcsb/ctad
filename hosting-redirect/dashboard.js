@@ -72,7 +72,7 @@
                         var desc = lapLogs[voltaNum].map(function (m) {
                             var cls = m.tipo === 'ganho' ? 'tag-gain' : 'tag-loss';
                             var acao = m.tipo === 'ganho' ? 'ganhou' : 'perdeu';
-                            return '<strong>' + escapeHtml(m.piloto) + '</strong> ' + acao +
+                            return linkPilotoHtml(m.piloto) + ' ' + acao +
                                 ' <span class="' + cls + '">(' + m.posAnterior + 'º ➔ ' + m.posAtual + 'º)</span>';
                         }).join(' • ');
                         return '<div class="position-log-item">Volta ' + voltaNum + ': ' + desc + '</div>';

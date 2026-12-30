@@ -511,7 +511,7 @@
                     : `<span style="font-size: 0.72rem; color: var(--text-muted);">Nenhuma tag ainda.</span>`;
                 return `
                     <div class="config-panel">
-                        <div class="config-panel-title">${escapeHtml(nome)}</div>
+                        <div class="config-panel-title">${linkPilotoHtml(nome)}</div>
                         <div>${html}</div>
                     </div>`;
             }).join('');

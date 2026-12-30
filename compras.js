@@ -797,7 +797,7 @@
                     return `
                         <div class="det-part-row" data-pkey="${pk}" data-nome="${escapeHtml(p.nome)}" style="display: grid; grid-template-columns: 40px 1.8fr 60px 80px 60px 2fr 32px; gap: 6px; align-items: center; background: rgba(21,28,40,0.6); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-card); margin-bottom: 4px;">
                             <div style="text-align: center;"><input type="checkbox" id="part-ativo-${pk}" ${p.ativo ? 'checked' : ''} style="width: 15px; height: 15px; accent-color: var(--accent-green); cursor: pointer;"></div>
-                            <div><strong style="font-size: 0.82rem;">${escapeHtml(p.nome)}</strong>${(p.autoSync && !p.ativo) ? ' <span style="font-size: 0.65rem; color: var(--accent-gold); font-weight: 700;">🆕 novo</span>' : ''}</div>
+                            <div><strong style="font-size: 0.82rem;">${linkPilotoHtml(p.nome)}</strong>${(p.autoSync && !p.ativo) ? ' <span style="font-size: 0.65rem; color: var(--accent-gold); font-weight: 700;">🆕 novo</span>' : ''}</div>
                             <div style="text-align: center;"><input type="radio" name="comprador_radio" id="part-comprador-${pk}" ${p.comprador ? 'checked' : ''} style="width: 15px; height: 15px; accent-color: var(--accent-blue); cursor: pointer;"></div>
                             <div style="color: var(--accent-gold); font-weight: 700; font-size: 0.82rem;">R$ ${(p.valorDevido || 0).toFixed(2)}</div>
                             <div style="text-align: center;"><input type="checkbox" id="part-pago-${pk}" ${p.pago ? 'checked' : ''} style="width: 15px; height: 15px; accent-color: var(--accent-green); cursor: pointer;"></div>
@@ -1192,7 +1192,7 @@
                 return `
                     <div style="background: var(--bg-input); border: 1px solid var(--border-card); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <strong style="color: var(--text-title); font-size: 0.85rem;">${escapeHtml(p.nome)}</strong>
+                            <strong style="color: var(--text-title); font-size: 0.85rem;">${linkPilotoHtml(p.nome)}</strong>
                             <div style="display: flex; gap: 8px; align-items: center;">
                                 <span style="color: var(--accent-gold); font-weight: 700; font-size: 0.85rem;">R$ ${(p.valorDevido || 0).toFixed(2)}</span>
                                 ${statusBadge}
