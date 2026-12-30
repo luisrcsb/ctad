@@ -4087,6 +4087,13 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             return 'nome:' + extrairPesoOrdenacao(sessaoStr);
         }
 
+        function normalizarPilotoRanking(nome) {
+            let n = String(nome || '').trim();
+            let chave = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            if (['dj edgard', 'dj edgar', 'dj', 'edgar', 'edgard', 'dj_edgar'].includes(chave) || chave.includes('edgard camilo')) return 'DJ Edgard';
+            return n;
+        }
+
         function calcularRankingMensal(mesKey) {
             let pontos = {}, corridas = {}, vitorias = {};
             let vistos = new Set();
@@ -4109,6 +4116,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                     let pReal = d.piloto ? d.piloto.trim() : "";
                     let safeKey = pReal.replace(/[.#$\/\[\]]/g, "_");
                     if (mesclagensCache[safeKey]) pReal = mesclagensCache[safeKey];
+                    pReal = normalizarPilotoRanking(pReal);
                     return { ...d, piloto: pReal };
                 }).filter(d => d.piloto && d.laps && d.laps.length > 0);
                 let ordenados = ordenarParticipantesBateria(todosBat);
@@ -4316,14 +4324,17 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             if (infoBatEl) infoBatEl.textContent = rankingMes.totalBaterias + (rankingMes.totalBaterias === 1 ? ' bateria de corrida' : ' baterias de corrida');
             renderizarMesesRanking();
 
-            let linhasPilotos = listaNomesUnicos.map(piloto => {
-                let meta = pilotosMetadadosCache[piloto] || {};
+            let nomesRanking = new Set(listaNomesUnicos.map(normalizarPilotoRanking));
+            Object.keys(rankingMes.pontos).forEach(p => nomesRanking.add(normalizarPilotoRanking(p)));
+            let linhasPilotos = Array.from(nomesRanking).map(piloto => {
+                let pilotoKey = normalizarPilotoRanking(piloto);
+                let meta = pilotosMetadadosCache[pilotoKey] || pilotosMetadadosCache[piloto] || {};
                 let labelExib = meta.apelido ? `${piloto} (${meta.apelido})` : piloto;
                 return {
-                    piloto, labelExib,
-                    pontos: rankingMes.pontos[piloto] || 0,
-                    corridas: rankingMes.corridas[piloto] || 0,
-                    vitorias: rankingMes.vitorias[piloto] || 0
+                    piloto: pilotoKey, labelExib,
+                    pontos: rankingMes.pontos[pilotoKey] || 0,
+                    corridas: rankingMes.corridas[pilotoKey] || 0,
+                    vitorias: rankingMes.vitorias[pilotoKey] || 0
                 };
             }).sort((a, b) => b.pontos !== a.pontos ? b.pontos - a.pontos
                 : b.vitorias !== a.vitorias ? b.vitorias - a.vitorias
