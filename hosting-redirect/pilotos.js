@@ -461,9 +461,11 @@
 
                 if (idxPiloto !== -1) {
                     let pos = idxPiloto + 1;
-                    // Só conta vitórias/pódios se for sessão de CORRIDA (ignora treino/qualify)
-                    const tipoSessao = arq.tipoSessao || 'desconhecido';
-                    const isCorrida = tipoSessao === 'corrida';
+                    // Só conta vitórias/pódios se for sessão de CORRIDA (ignora treino/qualify).
+                    // O fallback pelo nome cobre arquivos antigos sem tipoSessao gravado.
+                    const tipoSessao = String(arq.tipoSessao || '').toLowerCase();
+                    const nomeSessaoArq = String(arq.sessao || arq.nomeArquivoOriginal || '').toLowerCase();
+                    const isCorrida = tipoSessao === 'corrida' || nomeSessaoArq.includes('corrida') || nomeSessaoArq.includes('bateria') || /\(\d+\)/.test(nomeSessaoArq);
                     
                     const chaveUnica = chaveSessaoUnica(arq);
                     if (sessoesContadas.has(chaveUnica)) {
