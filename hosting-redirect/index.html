@@ -4100,8 +4100,15 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             let totalBaterias = 0;
             let anoAtual = new Date().getFullYear();
             (listaJsonsCache || []).forEach(arq => {
-                if ((arq.tipoSessao || 'desconhecido') !== 'corrida') return;
-                let chaveDia = String(chaveRodadaBateria(arq) || '');
+                let nomeSessaoArq = String(arq.sessao || arq.nomeArquivoOriginal || '').toLowerCase();
+                let tipoArq = String(arq.tipoSessao || '').toLowerCase();
+                let ehCorrida = tipoArq === 'corrida' || nomeSessaoArq.includes('bateria') || nomeSessaoArq.includes('corrida') || /\(\d+\)/.test(nomeSessaoArq);
+                if (!ehCorrida) return;
+                let nomeSessaoOriginal = String(arq.sessao || arq.nomeArquivoOriginal || '');
+                let matchData = nomeSessaoOriginal.match(/(\d{2})[-/](\d{2})[-/](\d{2})/);
+                let chaveDia = matchData
+                    ? ('20' + matchData[3] + '-' + matchData[2] + '-' + matchData[1])
+                    : String(chaveRodadaBateria(arq) || '');
                 let anoSessao = parseInt(chaveDia.slice(0, 4), 10);
                 // O ranking do ano atual só considera o ano civil corrente.
                 // Ex.: em janeiro/2027, nenhuma bateria de dezembro/2026 entra
