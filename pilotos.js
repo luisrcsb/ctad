@@ -404,9 +404,8 @@
         window.abrirDossiePiloto = async function(nomePiloto) {
             const modal = document.getElementById('piloto-modal');
             let meta = pilotosMetadadosCache[nomePiloto] || {};
-            let elo = (meta && typeof meta.elo === 'number') ? meta.elo : 1000;
             let tituloNome = meta.apelido ? `${nomePiloto} (${meta.apelido})` : nomePiloto;
-            document.getElementById('modal-piloto-nome').innerHTML = `🏎️ Resumo do Piloto: <span style="color: var(--accent-gold);">${escapeHtml(tituloNome)}</span> <span style="font-size:0.72rem; font-weight:700; color:var(--accent-gold); background:rgba(255,183,3,0.12); padding:2px 8px; border-radius:4px; margin-left:8px;">ELO: ${elo}</span>`;
+            document.getElementById('modal-piloto-nome').innerHTML = `🏎️ Resumo do Piloto: <span style="color: var(--accent-gold);">${escapeHtml(tituloNome)}</span>`;
             dossiePilotoAbertoNome = nomePiloto;
 
             // Notas pessoais só existem (e só são carregadas) quando o piloto
@@ -554,16 +553,15 @@
                 </div>
 
                 <div class="dossier-grid">
-                    <div class="dossier-kpi"><span class="dossier-kpi-label">Corridas</span><span class="dossier-kpi-value">${totalSessoes}</span></div>
-                    <div class="dossier-kpi"><span class="dossier-kpi-label">Pódios</span><span class="dossier-kpi-value">${podios}</span></div>
-                    <div class="dossier-kpi"><span class="dossier-kpi-label">Voltas</span><span class="dossier-kpi-value">${totalVoltasDadas}</span></div>
-                    <div class="dossier-kpi"><span class="dossier-kpi-label">Velocidade Máxima</span><span class="dossier-kpi-value">${velMax} km/h</span></div>
-                    <div class="dossier-kpi"><span class="dossier-kpi-label">ELO</span><span class="dossier-kpi-value" style="color: var(--accent-gold); font-weight: 700;">${elo}</span></div>
+                    <div class="dossier-kpi"><span class="dossier-kpi-label">Corridas</span><span class="dossier-kpi-value">&nbsp;${totalSessoes}</span></div>
+                    <div class="dossier-kpi"><span class="dossier-kpi-label">Pódios</span><span class="dossier-kpi-value">&nbsp;${podios}</span></div>
+                    <div class="dossier-kpi"><span class="dossier-kpi-label">Voltas</span><span class="dossier-kpi-value">&nbsp;${totalVoltasDadas}</span></div>
+                    <div class="dossier-kpi"><span class="dossier-kpi-label">Velocidade Máxima</span><span class="dossier-kpi-value">&nbsp;${velMax} km/h</span></div>
                 </div>
 
                 <div class="dossier-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-                    <div class="dossier-kpi"><span class="dossier-kpi-label">Melhor Volta</span><span class="dossier-kpi-value" style="color: var(--accent-green);">${melhorVoltaGeral < 999999 ? melhorVoltaGeral.toFixed(3) + 's' : '--'}</span></div>
-                    <div class="dossier-kpi"><span class="dossier-kpi-label">Consistência</span><span class="dossier-kpi-value" style="color: var(--accent-blue);">±${consistenciaMedia}s</span></div>
+                    <div class="dossier-kpi"><span class="dossier-kpi-label">Melhor Volta</span><span class="dossier-kpi-value" style="color: var(--accent-green);">&nbsp;${melhorVoltaGeral < 999999 ? melhorVoltaGeral.toFixed(3) + 's' : '--'}</span></div>
+                    <div class="dossier-kpi"><span class="dossier-kpi-label">Consistência</span><span class="dossier-kpi-value" style="color: var(--accent-blue);">&nbsp;±${consistenciaMedia}s</span></div>
                 </div>
 
                 <div class="config-panel">
