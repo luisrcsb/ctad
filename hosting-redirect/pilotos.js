@@ -612,7 +612,7 @@
 
             let dadosBase = obterTodosDadosConsolidados();
             let participacoes = dadosBase.filter(d => d.piloto === nomePiloto && d.laps && d.laps.length > 0);
-            let vitorias = 0, podios = 0, melhorVoltaGeral = 999999;
+            let vitorias = 0, podios = 0, corridas = 0, melhorVoltaGeral = 999999;
             // Deduplicação: mesma lógica do dossiê (hash > data+nº)
             const sessoesContadasShare = new Set();
             function chaveSessaoUnicaShare(arq) {
@@ -630,29 +630,38 @@
                 let ordenados = ordenarParticipantesBateria(todosBat);
                 let idx = ordenados.findIndex(o => o.piloto === nomePiloto);
                 if (idx !== -1) {
-                    // Só conta vitórias/pódios se for sessão de CORRIDA
-                    const tipoSessao = arq.tipoSessao || 'desconhecido';
-                    const isCorrida = tipoSessao === 'corrida';
+                    // Conta como corrida quando o campo estiver preenchido ou
+                    // quando o próprio nome da sessão indicar uma bateria/corrida.
+                    const tipoSessao = String(arq.tipoSessao || '').toLowerCase();
+                    const nomeSessaoArq = String(arq.sessao || arq.nomeArquivoOriginal || '').toLowerCase();
+                    const isCorrida = tipoSessao === 'corrida' || nomeSessaoArq.includes('corrida') || nomeSessaoArq.includes('bateria') || /\(\d+\)/.test(nomeSessaoArq);
                     
                     const chaveUnica = chaveSessaoUnicaShare(arq);
                     if (!sessoesContadasShare.has(chaveUnica)) {
                         sessoesContadasShare.add(chaveUnica);
                         if (isCorrida) {
+                            corridas++;
                             if (idx === 0) vitorias++;
                             if (idx <= 2) podios++;
                         }
                     }
-                    let mv = ordenados[idx].melhorVoltaVal || 0;
-                    if (mv > 0 && mv < melhorVoltaGeral) melhorVoltaGeral = mv;
+                    let temposPiloto = (ordenados[idx].laps || []).map(l => {
+                        let tempo = typeof l === 'object' ? Number(l.tempo) : Number(l);
+                        return Number.isFinite(tempo) && tempo > 0 ? tempo : null;
+                    }).filter(t => t !== null);
+                    if (temposPiloto.length > 0) {
+                        let mv = Math.min(...temposPiloto);
+                        if (mv < melhorVoltaGeral) melhorVoltaGeral = mv;
+                    }
                 }
             });
 
             let texto = `🏎️ *${tituloNome}*\n\n` +
                 `🏆 Vitórias: ${vitorias}\n` +
                 `🥈 Pódios: ${podios}\n` +
-                `🏁 Corridas: ${participacoes.length}\n` +
+                `🏁 Corridas: ${corridas || participacoes.length}\n` +
                 (melhorVoltaGeral < 999999 ? `⚡ Melhor volta: ${melhorVoltaGeral.toFixed(3)}s\n` : '') +
-                `\n🔗 ${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, '')}/`;
+                `\n🔗 ${window.location.origin}${window.location.pathname}?piloto=${encodeURIComponent(nomePiloto)}&dossie=1`;
 
             if (navigator.share) {
                 try { await navigator.share({ text: texto }); return; }

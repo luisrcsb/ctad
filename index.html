@@ -1464,6 +1464,23 @@
         }
 
         document.addEventListener("DOMContentLoaded", () => {
+            try {
+                let params = new URLSearchParams(window.location.search);
+                let pilotoCompartilhado = params.get('piloto');
+                if (pilotoCompartilhado && params.get('dossie') === '1') {
+                    let tentativas = 0;
+                    let abrirDossieCompartilhado = setInterval(() => {
+                        tentativas++;
+                        if (typeof window.abrirDossiePiloto === 'function' && listaJsonsCache && listaJsonsCache.length > 0) {
+                            clearInterval(abrirDossieCompartilhado);
+                            window.abrirDossiePiloto(pilotoCompartilhado);
+                        } else if (tentativas >= 30) {
+                            clearInterval(abrirDossieCompartilhado);
+                        }
+                    }, 250);
+                }
+            } catch (e) {}
+
             if (db) {
                 carregarPerfisFirebase();
                 try {
