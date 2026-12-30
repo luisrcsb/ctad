@@ -1082,6 +1082,7 @@
         const MESES_ABREV_RANKING = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
         const MESES_NOME_RANKING = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
         let rankingMesSelecionado = null;
+        let rankingAnoSelecionado = null;
 
         // Aviso visível de falha na conexão com o banco (script do Firebase
         // bloqueado por antivírus/adblock, rede, etc.). Sem isso a página
@@ -4096,9 +4097,10 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
 
         function calcularRankingMensal(mesKey) {
             let pontos = {}, corridas = {}, vitorias = {};
+            let textoPeriodo = String(mesKey || '');
+            let anoAlvo = /^\d{4}$/.test(textoPeriodo) ? textoPeriodo : (textoPeriodo ? textoPeriodo.slice(0, 4) : null);
             let vistos = new Set();
             let totalBaterias = 0;
-            let anoAtual = new Date().getFullYear();
             (listaJsonsCache || []).forEach(arq => {
                 let nomeSessaoArq = String(arq.sessao || arq.nomeArquivoOriginal || '').toLowerCase();
                 let tipoArq = String(arq.tipoSessao || '').toLowerCase();
@@ -4109,13 +4111,10 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
                 let chaveDia = matchData
                     ? ('20' + matchData[3] + '-' + matchData[2] + '-' + matchData[1])
                     : String(chaveRodadaBateria(arq) || '');
-                let anoSessao = parseInt(chaveDia.slice(0, 4), 10);
-                // O ranking do ano atual só considera o ano civil corrente.
-                // Ex.: em janeiro/2027, nenhuma bateria de dezembro/2026 entra
-                // na contagem; dezembro fica disponível apenas como histórico.
-                if (anoSessao !== anoAtual) return;
+                let anoSessaoMes = chaveDia.slice(0, 4);
                 let mes = chaveDia.slice(0, 7);
-                if (mes !== mesKey) return;
+                if (anoAlvo && anoSessaoMes !== anoAlvo) return;
+                if (/^\d{4}-\d{2}$/.test(textoPeriodo) && mes !== textoPeriodo) return;
                 let chave = chaveUnicaSessaoRanking(arq);
                 if (vistos.has(chave)) return;
                 vistos.add(chave);
@@ -4151,6 +4150,7 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             let mesAtual = agora.getMonth() + 1;
             let selecionado = rankingMesSelecionado || mesAtualRanking();
             let chips = [];
+            chips.push(`<button type="button" class="ranking-mes-chip${rankingAnoSelecionado === ano ? ' ativo' : ''}" onclick="selecionarAnoRanking(${ano})" title="Somar todos os pontos de ${ano}">ano ${ano}</button>`);
             for (let m = 1; m < mesAtual; m++) {
                 let key = ano + '-' + String(m).padStart(2, '0');
                 chips.push(`<button type="button" class="ranking-mes-chip${key === selecionado ? ' ativo' : ''}" onclick="selecionarMesRanking('${key}')" title="${MESES_NOME_RANKING[m - 1]} ${ano}">${MESES_ABREV_RANKING[m - 1]}</button>`);
@@ -4161,8 +4161,22 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             el.innerHTML = chips.join('') || '<span style="font-size:0.68rem; color:var(--text-muted);">Janeiro é o mês atual.</span>';
         }
 
+        window.selecionarAnoRanking = function(ano) {
+            rankingMesSelecionado = null;
+            rankingAnoSelecionado = parseInt(ano, 10);
+            renderizarMesesRanking();
+            gerarFiltrosDinamicos();
+        };
+
         window.selecionarMesRanking = function(mesKey) {
-            rankingMesSelecionado = mesKey;
+            rankingAnoSelecionado = null;
+            if (mesKey === null) {
+                rankingMesSelecionado = null;
+            } else {
+                let valor = String(mesKey || '').trim();
+                if (!/^\d{4}-\d{2}$/.test(valor)) return;
+                rankingMesSelecionado = valor;
+            }
             renderizarMesesRanking();
             gerarFiltrosDinamicos();
         };
@@ -4321,11 +4335,19 @@ function parsearTextoConvertido(texto, sessaoNome, batKey) {
             // pela tabela do campeonato (25, 18, 15, 12, 10, 8, 6, 4, 2, 1).
             // Os checkboxes continuam filtrando o dashboard.
             let mesExibido = rankingMesSelecionado || mesAtualRanking();
-            let rankingMes = calcularRankingMensal(mesExibido);
+            let chaveRanking = rankingAnoSelecionado ? null : mesExibido;
+            if (rankingAnoSelecionado) {
+                chaveRanking = String(rankingAnoSelecionado);
+            }
+            let rankingMes = calcularRankingMensal(chaveRanking);
             let tituloMesEl = document.getElementById('ranking-mes-titulo');
             if (tituloMesEl) {
-                let partes = mesExibido.split('-');
-                tituloMesEl.textContent = '🏅 ' + MESES_NOME_RANKING[parseInt(partes[1], 10) - 1] + ' ' + partes[0];
+                if (rankingAnoSelecionado) {
+                    tituloMesEl.textContent = '🏅 Campeonato anual ' + rankingAnoSelecionado;
+                } else {
+                    let partes = mesExibido.split('-');
+                    tituloMesEl.textContent = '🏅 ' + MESES_NOME_RANKING[parseInt(partes[1], 10) - 1] + ' ' + partes[0];
+                }
             }
             let infoBatEl = document.getElementById('ranking-baterias-info');
             if (infoBatEl) infoBatEl.textContent = rankingMes.totalBaterias + (rankingMes.totalBaterias === 1 ? ' bateria de corrida' : ' baterias de corrida');
